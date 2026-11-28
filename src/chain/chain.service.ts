@@ -176,21 +176,27 @@ export class ChainService {
     };
   }
 
-  async verifyCreate(
-    txSignature: string,
-    expected: { creator: string; params: EscrowParams },
-  ): Promise<{ escrowGoalId: bigint; startAt: number; endAt: number }> {
+  private async fetchConfirmedTx(txSignature: string) {
     this.requireEnabled();
     const tx = await this.rpc
       .getTransaction(txSignature as Parameters<ReturnType<typeof createSolanaRpc>['getTransaction']>[0], {
+        encoding: 'json',
         maxSupportedTransactionVersion: 0,
         commitment: 'confirmed',
       })
       .send();
 
     if (!tx || tx.meta?.err) {
-      throw new BadRequestException({ code: 'TX_NOT_CONFIRMED', message: 'Solana escrow transaction not confirmed' });
+      throw new BadRequestException({ code: 'TX_NOT_CONFIRMED', message: 'Solana transaction not confirmed' });
     }
+    return tx;
+  }
+
+  async verifyCreate(
+    txSignature: string,
+    expected: { creator: string; params: EscrowParams },
+  ): Promise<{ escrowGoalId: bigint; startAt: number; endAt: number }> {
+    const tx = await this.fetchConfirmedTx(txSignature);
     const accountKeys = tx.transaction.message.accountKeys.map((k) => String(k));
     if (!accountKeys.includes(expected.creator)) {
       throw new BadRequestException({ code: 'CREATOR_MISMATCH', message: 'Transaction signer does not match user wallet' });
@@ -208,17 +214,7 @@ export class ChainService {
   }
 
   async verifyCancel(txSignature: string, expected: { escrowGoalId: bigint; creator: string }): Promise<void> {
-    this.requireEnabled();
-    const tx = await this.rpc
-      .getTransaction(txSignature as Parameters<ReturnType<typeof createSolanaRpc>['getTransaction']>[0], {
-        maxSupportedTransactionVersion: 0,
-        commitment: 'confirmed',
-      })
-      .send();
-
-    if (!tx || tx.meta?.err) {
-      throw new BadRequestException({ code: 'TX_NOT_CONFIRMED', message: 'Solana cancel transaction not confirmed' });
-    }
+    const tx = await this.fetchConfirmedTx(txSignature);
     const accountKeys = tx.transaction.message.accountKeys.map((k) => String(k));
     if (!accountKeys.includes(expected.creator)) {
       throw new BadRequestException({ code: 'CREATOR_MISMATCH', message: 'Cancel signer does not match goal owner' });
