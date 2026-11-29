@@ -206,11 +206,11 @@ export class GoalsService {
         const window = await this.chain.prepareWindow(saved);
         const params = this.chain.escrowParams(saved, window);
         await manager.update(Goal, { id }, {
-          escrowContract: params.contract,
-          escrowChainId: params.chainId,
+          escrowContract: params.programAddress,
+          escrowChainId: env.chain.id,
           escrowStartAt: new Date(params.startAt * 1000),
           escrowEndAt: new Date(params.endAt * 1000),
-          escrowMetadataHash: params.metadataHash,
+          escrowMetadataHash: params.metadataDigest,
         });
         return id;
       }
@@ -772,8 +772,8 @@ export class GoalsService {
       escrowTxHash: goal.escrowTxHash,
       escrow: {
         state: goal.escrowState,
-        contract: goal.escrowContract,
-        chainId: goal.escrowChainId,
+        programAddress: goal.escrowContract,
+        cluster: goal.escrowContract ? (env.chain.cluster as 'devnet' | 'testnet' | 'mainnet-beta') : null,
         goalId: goal.escrowGoalId,
         startAt: goal.escrowStartAt,
         endAt: goal.escrowEndAt,

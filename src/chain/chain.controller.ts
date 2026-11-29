@@ -109,6 +109,7 @@ export class ChainController {
     return {
       usdc: env.chain.faucetUsdc,
       usdcTx,
+      gasTx: solTx,
       solTx,
       balance: await this.chain.usdcBalance(user.walletAddress),
       explorer: this.chain.explorerTx(usdcTx),

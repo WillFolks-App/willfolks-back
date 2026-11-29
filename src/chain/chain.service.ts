@@ -13,16 +13,16 @@ const ED25519_SPKI_PREFIX = Buffer.from('302a300506032b6570032100', 'hex');
 const GOAL_KIND_CODE = { alarm: 0, app_timer: 1, locator: 2, ai: 3 } as const;
 
 export interface EscrowParams {
-  chainId: number;
-  contract: string;
-  token: string;
+  cluster: 'devnet' | 'testnet' | 'mainnet-beta';
+  programAddress: string;
+  mintAddress: string;
   /** Stake in SPL token base units (6 decimals), as a decimal string. */
   stake: string;
   startAt: number;
   endAt: number;
   lockDays: number;
   kind: number;
-  metadataHash: string;
+  metadataDigest: string;
 }
 
 export const toUnits = (amount: number) => BigInt(Math.round(amount * USDC_UNITS));
@@ -75,15 +75,21 @@ export class ChainService {
   }
 
   config() {
+    if (!env.chain.enabled) return { enabled: false as const };
     return {
-      enabled: env.chain.enabled,
-      chainId: env.chain.id,
-      chain: env.chain.name,
+      enabled: true as const,
+      name: env.chain.name,
       cluster: env.chain.cluster,
       rpcUrl: env.chain.rpcUrl,
       explorerUrl: env.chain.explorerUrl,
-      usdcMint: env.chain.usdcMint,
-      escrowProgramId: env.chain.escrowProgramId,
+      mintAddress: env.chain.usdcMint,
+      programAddress: env.chain.escrowProgramId,
+      authorityAddress: env.chain.attestorKey ? '' : '',
+      maxStake: 10_000,
+      resolutionGraceSeconds: 300,
+      faucet: { usdc: env.chain.faucetUsdc, gasSol: String(env.chain.faucetSol) },
+      fiatDepositUsdc: env.chain.fiatDepositUsdc,
+      demoGoalSeconds: env.chain.goalSeconds,
     };
   }
 
@@ -162,17 +168,17 @@ export class ChainService {
     goal: { id: string; kind: keyof typeof GOAL_KIND_CODE; stakeAmount: number; extraLockDays: number },
     window: { startAt: number; endAt: number },
   ): EscrowParams {
-    const metadataHash = createHash('sha256').update(goal.id).digest('hex');
+    const metadataDigest = createHash('sha256').update(goal.id).digest('hex');
     return {
-      chainId: env.chain.id,
-      contract: env.chain.escrowProgramId,
-      token: env.chain.usdcMint,
+      cluster: env.chain.cluster as EscrowParams['cluster'],
+      programAddress: env.chain.escrowProgramId,
+      mintAddress: env.chain.usdcMint,
       stake: toUnits(goal.stakeAmount).toString(),
       startAt: window.startAt,
       endAt: window.endAt,
       lockDays: goal.extraLockDays,
       kind: GOAL_KIND_CODE[goal.kind],
-      metadataHash,
+      metadataDigest,
     };
   }
 
@@ -201,7 +207,7 @@ export class ChainService {
     if (!accountKeys.includes(expected.creator)) {
       throw new BadRequestException({ code: 'CREATOR_MISMATCH', message: 'Transaction signer does not match user wallet' });
     }
-    if (expected.params.contract && !accountKeys.includes(expected.params.contract)) {
+    if (expected.params.programAddress && !accountKeys.includes(expected.params.programAddress)) {
       throw new BadRequestException({ code: 'PROGRAM_MISMATCH', message: 'Transaction did not invoke the escrow program' });
     }
 

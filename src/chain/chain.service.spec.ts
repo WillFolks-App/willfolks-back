@@ -11,9 +11,13 @@ describe('ChainService (Solana)', () => {
 
   it('exposes Solana network configuration', () => {
     const config = service.config();
-    expect(config.chain).toBe('solana-devnet');
-    expect(config.cluster).toBe('devnet');
-    expect(config.usdcMint).toMatch(SOLANA_ADDRESS_RE);
+    if (config.enabled) {
+      expect(config.name).toBe('solana-devnet');
+      expect(config.cluster).toBe('devnet');
+      expect(config.mintAddress).toMatch(SOLANA_ADDRESS_RE);
+    } else {
+      expect(config).toEqual({ enabled: false });
+    }
   });
 
   it('generates valid Base58 simulated transaction signatures', () => {
