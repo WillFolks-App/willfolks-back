@@ -45,6 +45,17 @@ lerna-debug.log*
 .env.production.local
 .env.local
 
+# Local agent instructions and skills
+.agents/
+.claude/
+.codex/
+**/AGENTS.md
+**/AGENTS.local.md
+**/CLAUDE.md
+**/GEMINI.md
+**/SKILL.md
+skills-lock.json
+
 # temp directory
 .temp
 .tmp
