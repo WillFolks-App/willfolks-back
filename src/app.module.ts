@@ -24,6 +24,8 @@ import { NotificationsController } from './notifications/notifications.controlle
 import { NotificationsService } from './notifications/notifications.service.js';
 import { PetController } from './pet/pet.controller.js';
 import { PetService } from './pet/pet.service.js';
+import { AccountsController } from './tilcai/accounts.controller.js';
+import { TilcaiController } from './tilcai/tilcai.controller.js';
 import { TilcaiService } from './tilcai/tilcai.service.js';
 import { UsageController } from './usage/usage.controller.js';
 import { UsersController } from './users/users.controller.js';
@@ -65,6 +67,8 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
     DashboardController,
     ChainController,
     SweepController,
+    AccountsController,
+    TilcaiController,
   ],
   providers: [
     GoalsService,
